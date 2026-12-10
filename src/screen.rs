@@ -1,5 +1,6 @@
 use std::fs::File;
-use std::sync::{MappedRwLockReadGuard, RwLock, RwLockReadGuard};
+use std::path::PathBuf;
+use std::sync::{LazyLock, MappedRwLockReadGuard, RwLock, RwLockReadGuard};
 
 use pixen::Image;
 use png::{BitDepth, ColorType, Encoder};
@@ -14,6 +15,12 @@ pub(crate) const RGB_CHANNELS: usize = 3;
 pub(crate) const RGBA_CHANNELS: usize = 4;
 
 static SCREENSHOT: RwLock<Option<Image>> = RwLock::new(None);
+pub(crate) static FILENAME: LazyLock<String> = LazyLock::new(|| {
+    let Some(device) = DEVICE_SERIAL.get() else {
+        unreachable!("device_config is required before capturing screenshots.");
+    };
+    format!("screen-{}.png", device.replace(':', "_"))
+});
 
 /// Returns the cached screen image, capturing and caching a new screenshot when needed.
 ///
@@ -45,12 +52,14 @@ pub(super) fn reset() {
     *SCREENSHOT.write().unwrap() = None;
 }
 
-pub(crate) fn save() -> PyResult<()> {
+pub(crate) fn save(path: Option<PathBuf>) -> PyResult<()> {
     let guard = get()?;
     let buffer = guard.as_raw();
     let [width, height] = guard.dimensions();
 
-    let file = File::create(filename()?)?;
+    let path = path.unwrap_or(FILENAME.as_str().into());
+    let file = File::create(path)?;
+
     let mut encoder = Encoder::new(file, width.into(), height.into());
     encoder.set_color(ColorType::Rgb);
     encoder.set_depth(BitDepth::Eight);
@@ -62,13 +71,4 @@ pub(crate) fn save() -> PyResult<()> {
     writer
         .write_image_data(buffer)
         .map_err(|e| PyOSError::new_err(e.to_string()))
-}
-
-pub(crate) fn filename() -> PyResult<String> {
-    let device = DEVICE_SERIAL.get().ok_or_else(|| {
-        PyRuntimeError::new_err("device_config should be called before taking a screenshot.")
-    })?;
-    let safe_device = device.replace(':', "_");
-
-    Ok(format!("screen-{safe_device}.png"))
 }

@@ -78,10 +78,10 @@ pub(super) fn center_point(top_left: Point, img: &Image) -> Point {
 }
 
 pub(super) fn force_error(object_name: &str) -> PyErr {
-    if let Err(e) = screen::save() {
+    if let Err(e) = screen::save(None) {
         return e;
     }
-    let filename = screen::filename().unwrap_or_else(|_| "screen.png".to_string());
+    let filename = screen::FILENAME.as_str();
     PyRuntimeError::new_err(format!(
         "Called force method on {object_name} object, but it was not found.\nCheck log {filename}"
     ))

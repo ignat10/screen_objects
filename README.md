@@ -212,7 +212,7 @@ close_app() -> None
 run_adb(args: list[str], check: bool = False) -> tuple[int | None, str, str]
 
 reset_screen() -> None
-screenshot() -> None
+screenshot(path: Path | None = None) -> None
 tap_center() -> None
 swipe_center(angle: float, speed: SwipeSpeed, duration: float) -> None
 back() -> None
@@ -244,7 +244,12 @@ run_adb(
 )
 ```
 
-`screenshot()` saves the cached or newly captured screen to `screen-<device-serial>.png`.
+`screenshot()` saves the cached or newly captured screen to `screen-<device-serial>.png`. Pass
+`path` to choose the destination explicitly:
+
+```python
+screenshot(Path("captures/start-screen.png"))
+```
 `tap_center()`, `swipe_center()`, `back()`, and `home()` send their respective device action.
 `write()` enters text into the focused Android field. Call `reset_screen()` after an external or
 text-entry action when a fresh lookup is needed.

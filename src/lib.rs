@@ -41,8 +41,9 @@ mod screen_objects {
     use ScreenRegion;
 
     #[pyfunction]
-    fn screenshot() -> PyResult<()> {
-        screen::save()
+    #[pyo3(signature = (path = None))]
+    fn screenshot(path: Option<PathBuf>) -> PyResult<()> {
+        screen::save(path)
     }
 
     #[pyfunction]
